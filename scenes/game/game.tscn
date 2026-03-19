@@ -1,0 +1,105 @@
+[gd_scene load_steps=3 format=3 uid="uid://b5l5gah3kmvs8"]
+
+[ext_resource type="Script" path="res://scripts/SceneBuilder.gd" id="1_abc12"]
+[ext_resource type="Script" path="res://scripts/GameManager.gd" id="2_def34"]
+
+[node name="GameScene" type="Node3D"]
+script = SubResource("SceneBuilder_gd_script")
+
+[sub_resource type="GDScript" id="SceneBuilder_gd_script"]
+source_code = "# SceneBuilder.gd
+# Builds the basic game scene for testing Phase 1
+# This script creates nodes programmatically
+
+extends Node
+
+func _ready():
+	# Create the main game scene structure
+	_build_game_scene()
+
+func _build_game_scene():
+	# Get the root node
+	var root = get_tree().root
+	var game_node = Node3D.new()
+	game_node.name = \"Game\"
+	root.add_child(game_node)
+
+	# Create GameManager
+	var game_manager = Node.new()
+	game_manager.name = \"GameManager\"
+	game_manager.set_script(load(\"res://scripts/GameManager.gd\"))
+	game_node.add_child(game_manager)
+
+	# Create Player
+	var player = CharacterBody3D.new()
+	player.name = \"Player\"
+	player.set_script(load(\"res://scripts/PlayerController.gd\"))
+	game_node.add_child(player)
+
+	# Create Head node (for mouse look rotation)
+	var head = Node3D.new()
+	head.name = \"Head\"
+	player.add_child(head)
+
+	# Create Camera3D
+	var camera = Camera3D.new()
+	camera.name = \"Camera3D\"
+	head.add_child(camera)
+
+	# Create CollisionShape3D for player
+	var collision_shape = CollisionShape3D.new()
+	collision_shape.name = \"CollisionShape3D\"
+	var capsule_shape = CapsuleShape3D.new()
+	capsule_shape.radius = 0.4
+	capsule_shape.height = 2.0
+	collision_shape.shape = capsule_shape
+	player.add_child(collision_shape)
+
+	# Create a simple test environment
+	_create_test_environment(game_node)
+
+	print(\"✓ Game scene created successfully\")
+
+func _create_test_environment(game_node: Node3D):
+	# Create floor (ground plane)
+	var ground = CSGBox3D.new()
+	ground.name = \"Ground\"
+	ground.size = Vector3(100, 1, 100)
+	ground.position.y = -1
+
+	var ground_static = StaticBody3D.new()
+	ground_static.name = \"GroundBody\"
+	ground_static.add_child(ground)
+
+	var ground_collision = CollisionShape3D.new()
+	var ground_shape = BoxShape3D.new()
+	ground_shape.size = Vector3(100, 1, 100)
+	ground_collision.shape = ground_shape
+	ground_static.add_child(ground_collision)
+
+	game_node.add_child(ground_static)
+
+	# Create some simple test obstacles
+	_create_test_box(game_node, Vector3(5, 1, 0), Vector3(2, 2, 2), \"TestBox1\")
+	_create_test_box(game_node, Vector3(-5, 1, 0), Vector3(2, 2, 2), \"TestBox2\")
+	_create_test_box(game_node, Vector3(0, 1, 5), Vector3(2, 2, 2), \"TestBox3\")
+	_create_test_box(game_node, Vector3(0, 1, -5), Vector3(2, 2, 2), \"TestBox4\")
+
+func _create_test_box(parent: Node3D, position: Vector3, size: Vector3, name: String):
+	var box = CSGBox3D.new()
+	box.size = size
+
+	var body = StaticBody3D.new()
+	body.name = name
+	body.position = position
+	body.add_child(box)
+
+	var collision = CollisionShape3D.new()
+	var box_shape = BoxShape3D.new()
+	box_shape.size = size
+	collision.shape = box_shape
+	body.add_child(collision)
+
+	parent.add_child(body)
+"
+
